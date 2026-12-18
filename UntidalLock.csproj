@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>UntidalLock</AssemblyName>
+    <RootNamespace>UntidalLock</RootNamespace>
+    <LangVersion>7.3</LangVersion>
+    <Platforms>AnyCPU</Platforms>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Version>1.1.0</Version>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+
+    <!-- Folder containing Aurora.exe, AuroraPatch.exe and 0Harmony.dll -->
+    <AuroraRoot Condition="'$(AuroraRoot)' == ''">$(MSBuildProjectDirectory)\..\..</AuroraRoot>
+  </PropertyGroup>
+
+  <Target Name="CheckAuroraRoot" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(AuroraRoot)\Aurora.exe')"
+           Text="Aurora.exe not found under AuroraRoot='$(AuroraRoot)'. Pass the correct folder, e.g. -p:AuroraRoot=&quot;C:\Games\Aurora&quot;" />
+    <Error Condition="!Exists('$(AuroraRoot)\AuroraPatch.exe')"
+           Text="AuroraPatch.exe not found under AuroraRoot='$(AuroraRoot)'. Install AuroraPatch into your Aurora folder first." />
+    <Error Condition="!Exists('$(AuroraRoot)\0Harmony.dll')"
+           Text="0Harmony.dll not found under AuroraRoot='$(AuroraRoot)'. It ships with AuroraPatch." />
+  </Target>
+
+  <ItemGroup>
+    <Reference Include="Aurora">
+      <HintPath>$(AuroraRoot)\Aurora.exe</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="AuroraPatch">
+      <HintPath>$(AuroraRoot)\AuroraPatch.exe</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(AuroraRoot)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Used only for the direct-to-AuroraDB.db persistence write (see
+      UntidalLockLogic.PersistUnlockToDatabase). Deliberately NOT a NuGet package: Aurora.exe
+      itself already references System.Data.SQLite v1.0.103.0 (confirmed via its AssemblyRef
+      table) and ships the matching native SQLite.Interop.dll beside itself. A separately
+      restored NuGet copy builds its own version-specific native interop pairing and will
+      throw EntryPointNotFoundException at runtime if the CLR's native-library search falls
+      back to Aurora's differently-versioned copy instead of ours - which it did. Referencing
+      Aurora's own copy with Private=false means we never ship a second copy at all: our code
+      binds to the exact instance Aurora already has loaded and already working.
+    -->
+    <Reference Include="System.Data.SQLite">
+      <HintPath>$(AuroraRoot)\System.Data.SQLite.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="CheckSQLiteReference" BeforeTargets="ResolveAssemblyReferences" DependsOnTargets="CheckAuroraRoot">
+    <Error Condition="!Exists('$(AuroraRoot)\System.Data.SQLite.dll')"
+           Text="System.Data.SQLite.dll not found under AuroraRoot='$(AuroraRoot)'. Expected it beside Aurora.exe (Aurora.exe's own AssemblyRef table lists System.Data.SQLite v1.0.103.0, so it should ship there). If it lives somewhere else in your install, point HintPath at it directly." />
+  </Target>
+
+  <Target Name="DeployToPatchesFolder" AfterTargets="Build">
+    <PropertyGroup>
+      <PatchDeployDir>$(AuroraRoot)\Patches\UntidalLock</PatchDeployDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <!-- With System.Data.SQLite marked Private=false above, this is just UntidalLock.dll
+           again - no native interop to carry, since we ride Aurora's own already-loaded copy. -->
+      <DeployFiles Include="$(TargetDir)*.dll" />
+    </ItemGroup>
+    <MakeDir Directories="$(PatchDeployDir)" />
+    <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(PatchDeployDir)" />
+    <Message Importance="high" Text="Deployed @(DeployFiles->'%(Filename)%(Extension)', ', ') -> $(PatchDeployDir)" />
+  </Target>
+
+</Project>
