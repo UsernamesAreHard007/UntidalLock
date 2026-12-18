@@ -22,15 +22,15 @@ In vanilla Aurora, tidally locked planets and moons carry permanent colony cost 
 ## Install
 
 1. Ensure **AuroraPatch** is already installed in your Aurora folder (providing `AuroraPatch.exe` and `0Harmony.dll`).
-2. **Back up `AuroraDB.db`** before installing, as this mod writes unlock and fuel changes directly to the database[cite: 11].
-3. Download the release `.zip` and extract it into `<Aurora>\Patches\` so that `UntidalLock.dll` sits inside `<Aurora>\Patches\UntidalLock\`[cite: 11, 13].
+2. **Back up `AuroraDB.db`** before installing, as this mod writes unlock and fuel changes directly to the database.
+3. Download the release `.zip` and extract it into `<Aurora>\Patches\` so that `UntidalLock.dll` sits inside `<Aurora>\Patches\UntidalLock\`.
 4. Launch Aurora via `AuroraPatch.exe` and check `AuroraPatch.log` to confirm the fuel requirement, day length, fleet order, and DB persistence are all enabled.
 
 ## Building from source
 
 If you prefer to compile the mod yourself (or adjust the fuel cost and passive unlock settings in `UntidalLock.cs`):
 
-1. Ensure the **.NET Framework 4.8 targeting pack** and **.NET SDK** are installed[cite: 11, 13].
+1. Ensure the **.NET Framework 4.8 targeting pack** and **.NET SDK** are installed.
 2. *(Optional)* Edit the tuning knobs at the top of `UntidalLockLogic` in `UntidalLock.cs`:
    - `RequiredFuel` (default `2500000m` litres of fuel)
    - `DisplayedDayLength` (default `24.0` hours, display only)
